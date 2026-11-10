@@ -2,6 +2,8 @@
 
 ### AI-Assisted Worker PPE Compliance Monitoring Using RFID and Computer Vision
 
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![YOLO](https://img.shields.io/badge/Computer%20Vision-YOLO11-111827)](https://docs.ultralytics.com/) [![OpenCV](https://img.shields.io/badge/Vision-OpenCV-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/) [![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/) [![RFID](https://img.shields.io/badge/Identity-RFID-0F766E)](https://www.nxp.com/products/rfid-nfc)
+
 SAFE-X is an engineering prototype designed to help monitor personal protective equipment (PPE) compliance in industrial environments such as factories, construction sites, and warehouses.
 
 The project combines **RFID-based worker identification** with **YOLO11n computer vision** to identify workers, detect PPE-related objects, and support the review of potential safety violations.
