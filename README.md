@@ -134,147 +134,102 @@ These are recorded model-evaluation results; the exact evaluation split should b
 * JSON
 * Arduino IDE
 
-## 📁 Project Structure
+## 📁 Repository Structure
 
-```text
+The current Git tree is small; several folders shown in earlier development notes are local-only and are not tracked here.
+
+~~~text
 SAFE-X/
-│
-├── safe_x_dashboard.py
-│
-├── src/
-│   ├── safe_x_integrated.py
-│   └── rfid_receiver.py
-│
 ├── data/
-│   └── workers.json
-│
-├── datasets/
-│   └── ppe/
-│       ├── train/
-│       ├── valid/
-│       ├── test/
-│       └── data.yaml
-│
-├── validation_results/
-│   └── nohelmet_review_contact_sheet.jpg
-│
-├── .venv/                  # Local Python environment
+│   └── workers.json          # Worker profiles and RFID UID-like keys
+├── safe_x_dashboard.py       # Streamlit UI, camera inference, TCP RFID listener
+├── validate_safe_x.py       # Interactive webcam inference/capture utility
+├── test_two_cameras.py       # Webcam + configured phone-stream check
+├── clean_ppe_dataset.py      # Copies/normalizes a local PPE dataset
+├── evaluate_safe_x.py        # Evaluates a locally trained model on a test split
+├── requirements.txt          # Pinned ML environment (CUDA 12.6 PyTorch build)
+├── yolo11n.pt                # Generic pretrained weights, not the custom PPE model
+├── bus.jpg
+├── debug_webcam.jpg
+├── .gitignore
 └── README.md
-```
+~~~
 
-This shows the main project files and expected data folders. Some folders or optional files may not be included in every copy of the repository.
-
-The trained `best.pt` model weights are stored separately in the current development setup. They must be obtained and configured before running model inference.
+The repository does **not** currently track a src/ directory, the PPE dataset folders, a custom best.pt model, or an ESP8266 Arduino sketch/pinout. Dataset and model paths used by the helper scripts refer to files from the development machine and must be configured locally.
 
 ## 🚀 Getting Started
 
-### 1. Install the Prerequisites
+### Prerequisites
 
-You will need:
+- Python 3.11 or a compatible version for the pinned packages.
+- Git, if cloning the repository.
+- A webcam or a reachable IP-camera stream for vision checks.
+- A trained SAFE-X PPE model compatible with the five class labels documented above.
+- Optional ESP8266/NodeMCU + MFRC522 hardware and matching firmware for RFID input. Firmware and wiring assignments are not included in this repository.
 
-* Python installed on your computer.
-* Git, if you want to clone the repository.
-* Arduino IDE for working with the ESP8266 firmware.
-* A compatible RFID reader and card for hardware testing.
-* The trained YOLO model weights.
-* A camera stream if you want to test video detection.
+### 1. Clone and create an environment
 
-### 2. Clone the Repository
-
-Open a terminal and run:
-
-```bash
+~~~powershell
 git clone https://github.com/NirmalyaLenka/SAFE-X.git
 cd SAFE-X
-```
-
-Replace the repository URL if your actual GitHub repository uses a different name or location.
-
-### 3. Create a Python Environment
-
-On Windows, run:
-
-```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
+~~~
 
-If PowerShell blocks activation, you can run commands using the virtual environment's Python directly instead:
+On macOS/Linux, activate with source .venv/bin/activate. If PowerShell blocks activation, use the environment's Python executable directly rather than changing system-wide execution policy just for this project.
 
-```powershell
-.\.venv\Scripts\python.exe --version
-```
+### 2. Install dependencies
 
-### 4. Install Python Dependencies
+The checked-in requirements.txt pins a CUDA 12.6 PyTorch/torchvision build. On a compatible environment, install the pinned packages using the matching official PyTorch wheel source, then add the dashboard packages that are not listed in requirements.txt:
 
-With the virtual environment active, run:
-
-```bash
+~~~powershell
 python -m pip install --upgrade pip
-python -m pip install streamlit streamlit-autorefresh ultralytics opencv-python pandas
-```
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cu126 -r requirements.txt
+python -m pip install streamlit streamlit-autorefresh
+~~~
 
-These are the main dependencies visible in the dashboard code. Install any additional packages required by the integrated application if they are not included here.
+These commands are documented but were not executed as part of this README review. For CPU-only systems or a different operating system/Python/CUDA combination, use the [official PyTorch installation selector](https://pytorch.org/get-started/locally/) and choose a compatible local environment; the checked-in CUDA pins are not a portable CPU-install guarantee.
 
-### 5. Configure the Project Paths
+### 3. Configure model and camera paths
 
-The current development version contains Windows-specific paths. Before running it on another computer, open `safe_x_dashboard.py` and update:
+Before starting the dashboard, review the constants near the top of safe_x_dashboard.py:
 
-* `ROOT`: the location of your SAFE-X project.
-* `MODEL_PATH`: the location of your trained `best.pt` file.
-* `PHONE_URL`: the correct URL for your camera stream.
+- ROOT must point to this checkout so the dashboard can find data/workers.json.
+- MODEL_PATH must point to your trained PPE best.pt weights. The tracked yolo11n.pt is generic pretrained weights and is not a substitute for the custom PPE model.
+- PHONE_URL must point to your own camera stream if you select the mobile-camera option.
 
-The integrated application may also have its own paths, so check its configuration before using it.
+The helper scripts have separate hard-coded paths: validate_safe_x.py has its own model path, test_two_cameras.py has its own phone URL, and the dataset/evaluation scripts expect local dataset folders and model files that are not tracked. Configure each script independently before using it.
 
-For example, if you place the model weights inside a `models` folder, configure the dashboard's model path accordingly.
+### 4. Review worker data before running
 
-### 6. Configure Worker Profiles
+Inspect data/workers.json and replace the checked-in worker records and card-UID-like keys with synthetic test values unless you have explicit authorization to use them. Do not commit real employee details, RFID identifiers, or production inspection data to a public repository.
 
-Open `data/workers.json` and review its existing structure before adding or changing records.
+### 5. Start the dashboard
 
-Each registered worker profile should contain the fields expected by the application, including:
+From the repository root:
 
-* Employee ID
-* Name
-* Designation
-* Required PPE
+~~~powershell
+python -m streamlit run safe_x_dashboard.py
+~~~
 
-Use sample data when testing or sharing the project. Do not publish real employee information or RFID card UIDs in a public repository.
+Open the local URL printed by Streamlit (commonly http://localhost:8501). The dashboard also starts an RFID TCP listener on 0.0.0.0:8765, which binds on all network interfaces. Use it only on a trusted test network, restrict port access with your firewall, and never expose the listener or dashboard directly to the public internet. Stop the dashboard to release its camera and listener resources.
 
-### 7. Run the Dashboard
+### Optional utilities
 
-From the project root, run:
+- python validate_safe_x.py opens the laptop webcam; press **Space** to run inference and save an annotated image under validation_results/, or **Q** to quit. Configure its separate MODEL_PATH first.
+- python test_two_cameras.py opens both camera windows and uses its own PHONE_URL; press **Q** to quit.
+- clean_ppe_dataset.py expects a local datasets/ppe_compliance dataset and creates datasets/ppe_compliance_clean. It exits if the destination already exists; review its source and destination paths before running.
+- evaluate_safe_x.py expects a local test dataset YAML and trained weights at its configured paths, and writes evaluation outputs under runs/. These assets are not included in a fresh clone.
 
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run .\safe_x_dashboard.py
-```
+## 🔌 Hardware and Network Workflow
 
-Streamlit will display a local URL, typically:
+1. Confirm the exact ESP8266/NodeMCU and MFRC522 board variants, supply voltage, logic levels, and wiring from their own documentation.
+2. Use only firmware you have independently verified; this repository does not contain an Arduino sketch, GPIO pin table, or wiring diagram.
+3. Make the sender's TCP destination match the dashboard host and port 8765, and confirm its UID message format matches the receiver before connecting.
+4. Test RFID input and camera inference separately with synthetic worker records before attempting an integrated demonstration.
+5. Treat every model output as a candidate for human review, not proof of PPE compliance.
 
-```text
-http://localhost:8501
-```
-
-Open the displayed address in your browser.
-
-**Important:** The dashboard starts its own RFID server on port `8765`. Do not run `src/rfid_receiver.py` at the same time, because both applications would attempt to use the same port.
-
-The standalone RFID receiver can be run separately when testing RFID identification without the dashboard:
-
-```powershell
-.\.venv\Scripts\python.exe .\src\rfid_receiver.py
-```
-
-## 🔌 Hardware Workflow
-
-1. Connect the MFRC522 RFID reader to the ESP8266 NodeMCU according to the firmware wiring configuration.
-2. Upload the appropriate Arduino firmware.
-3. Configure the laptop's IP address and server port in the firmware.
-4. Connect the laptop and NodeMCU to a network that allows communication between them.
-5. Start the Python application that will receive RFID events.
-6. Scan a registered card and check whether the corresponding worker profile is displayed.
-
-Use the voltage requirements of the individual modules and the correct wiring configuration for your hardware.
+No build, automated test, live-camera test, or physical hardware test was performed during this documentation update.
 
 ## 📊 Current Development Status
 
